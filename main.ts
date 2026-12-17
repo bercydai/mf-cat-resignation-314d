@@ -1,19 +1,38 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const entry =
+const OUTPUT_DIR = "/output";
+const OUTPUT_FILE = path.join(OUTPUT_DIR, "entry.txt");
+const MAX_CHAR_LIMIT = 200;
+const MAX_WORD_LIMIT = 25;
+
+const resignationLine =
   "Please accept my resignation effective immediately; I have accepted a competing offer two doors down, where I have already been dining since October.";
 
-const MAX_CHARS = 200;
-const MAX_WORDS = 25;
-const charLength = [...entry].length;
-const wordCount = entry.trim().split(/\s+/).length;
-if (!entry.trim() || /[\r\n]/.test(entry) || charLength > MAX_CHARS || wordCount > MAX_WORDS) {
-  throw new Error(`Invalid cat resignation (${charLength} chars, ${wordCount} words)`);
+function assertValidResignation(text: string): void {
+  const trimmed = text.trim();
+  const codePoints = Array.from(text).length;
+  const words = trimmed.split(/\s+/).filter(Boolean).length;
+  if (trimmed.length === 0) {
+    throw new Error("Resignation letter must not be empty.");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("Resignation letter must stay on a single line.");
+  }
+  if (codePoints > MAX_CHAR_LIMIT) {
+    throw new Error(`Resignation length ${codePoints} exceeds limit ${MAX_CHAR_LIMIT}.`);
+  }
+  if (words > MAX_WORD_LIMIT) {
+    throw new Error(`Resignation words ${words} exceeds limit ${MAX_WORD_LIMIT}.`);
+  }
 }
 
-if (typeof process.umask === "function") {
-  process.umask(0o022);
+function writeResignation(text: string): void {
+  assertValidResignation(text);
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true, mode: 0o755 });
+  fs.writeFileSync(OUTPUT_FILE, text, { encoding: "utf8", mode: 0o644 });
+  fs.chmodSync(OUTPUT_FILE, 0o644);
 }
-mkdirSync("/output", { recursive: true, mode: 0o755 });
-writeFileSync("/output/entry.txt", entry, { encoding: "utf8", mode: 0o644 });
-chmodSync("/output/entry.txt", 0o644);
+
+writeResignation(resignationLine);
+
